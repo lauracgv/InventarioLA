@@ -1,0 +1,78 @@
+<?php
+require_once '../../conexion.php';
+require_once 'fpdf/fpdf.php';
+$pdf = new FPDF('P', 'mm', array(260, 250));
+$pdf->AddPage();
+$pdf->SetMargins(10, 0, 0);
+$pdf->SetTitle("Ventas");
+$pdf->SetFont('Arial', 'B', 15);
+$id = $_GET['v'];
+$idcliente = $_GET['cl'];
+$empresa = mysqli_query($conexion, "SELECT * FROM empresa");
+$datos = mysqli_fetch_assoc($empresa);
+$clientes = mysqli_query($conexion, "SELECT * FROM cliente WHERE idcliente = $idcliente");
+$datosC = mysqli_fetch_assoc($clientes);
+$ventas = mysqli_query($conexion, "SELECT d.*, p.codproducto, p.descripcion FROM detalle_venta d INNER JOIN producto p ON d.id_producto = p.codproducto WHERE d.id_venta = $id");
+$pdf->Cell(170, 5, utf8_decode($datos['nombre']), 0, 1, 'C');
+$pdf->image("../../assets/img/logo.png", 225, 12, 16, 16, 'PNG');
+$pdf->SetFont('Arial', 'B', 7);
+$pdf->Cell(15, 5, utf8_decode("Teléfono: "), 0, 0, 'L');
+$pdf->SetFont('Arial', '', 7);
+$pdf->Cell(15, 5, $datos['telefono'], 0, 1, 'L');
+$pdf->SetFont('Arial', 'B', 7);
+$pdf->Cell(15, 5, utf8_decode("Dirección: "), 0, 0, 'L');
+$pdf->SetFont('Arial', '', 7);
+$pdf->Cell(15, 5, utf8_decode($datos['direccion']), 0, 1, 'L');
+$pdf->SetFont('Arial', 'B', 7);
+$pdf->Cell(15, 5, "Correo: ", 0, 0, 'L');
+$pdf->SetFont('Arial', '', 7);
+$pdf->Cell(15, 5, utf8_decode($datos['email']), 0, 1, 'L');
+$pdf->Ln();
+$pdf->SetFont('Arial', 'B', 8);
+$pdf->SetFillColor(0, 0, 0);
+$pdf->SetTextColor(255, 255, 255);
+$pdf->Cell(220, 5, "Datos del Anfitrion", 1, 1, 'C', 1);
+$pdf->SetTextColor(0, 0, 0);
+$pdf->Cell(56, 5, utf8_decode('Nombre'), 0, 0, 'L');
+$pdf->Cell(56, 5, utf8_decode('Proceso'), 0, 0, 'L');
+$pdf->Cell(54, 5, utf8_decode('Teléfono'), 0, 0, 'L');
+$pdf->Cell(54, 5, utf8_decode('Dirección'), 0, 1, 'L');
+$pdf->SetFont('Arial', '', 7);
+$pdf->Cell(56, 5, utf8_decode($datosC['nombre_anfitrion']), 0, 0, 'L');
+$pdf->Cell(56, 5, utf8_decode($datosC['proceso']), 0, 0, 'L');
+$pdf->Cell(54, 5, utf8_decode($datosC['telefono']), 0, 0, 'L');
+$pdf->Cell(54, 5, utf8_decode($datosC['direccion']), 0, 1, 'L');
+$pdf->Ln(4);
+$pdf->SetFont('Arial', 'B', 8);
+$pdf->SetTextColor(255, 255, 255);
+$pdf->Cell(220, 5, "Detalle de Producto", 1, 1, 'C', 1);
+$pdf->SetTextColor(0, 0, 0);
+$pdf->Cell(120, 5, utf8_decode('Descripción'), 0, 0, 'L');
+$pdf->Cell(20, 5, 'Cant.', 0, 0, 'L');
+$pdf->Cell(30, 5, 'Precio', 0, 0, 'L');
+$pdf->Cell(50, 5, 'Sub Total.', 0, 1, 'L');
+$pdf->SetFont('Arial', '', 7);
+$total = 0.00;
+$desc = 0.00;
+while ($row = mysqli_fetch_assoc($ventas)) {
+    $pdf->Cell(120, 5, $row['descripcion'], 0, 0, 'L');
+    $pdf->Cell(20, 5, $row['cantidad'], 0, 0, 'L');
+    $pdf->Cell(30, 5, 'COP $ ' . number_format((float)$row['precio'], 0, ',', '.'), 0, 0, 'L');
+    $sub_total = $row['total'];
+    $total = $total + $sub_total;
+    $desc = $desc + $row['descuento'];
+    $pdf->Cell(50, 5, 'COP $ ' . number_format((float)$sub_total, 0, ',', '.'), 0, 1, 'L');
+}
+$pdf->Ln();
+$pdf->SetFont('Arial', 'B', 10);
+$pdf->Cell(220, 5, 'Descuento Total', 0, 1, 'R');
+$pdf->SetFont('Arial', '', 10);
+$pdf->Cell(220, 5, 'COP $ ' . number_format((float)$desc, 0, ',', '.'), 0, 1, 'R');
+$pdf->SetFont('Arial', 'B', 10);
+$pdf->Cell(220, 5, 'Total Pagar', 0, 1, 'R');
+$pdf->SetFont('Arial', '', 10);
+$pdf->Cell(220, 5, 'COP $ ' . number_format((float)$total, 0, ',', '.'), 0, 1, 'R');
+
+$pdf->Output("ventas.pdf", "I");
+
+?>
